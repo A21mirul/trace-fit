@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12343b">
+  <meta name="description" content="Scale an image to A4, A5 and other paper sizes and trace it at true size.">
+  <title>Trace Fit</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <style id="pageStyle"></style>
+</head>
+<body data-view="fit">
+  <div id="app">
+
+    <header id="topbar">
+      <div class="brand">Trace<span>Fit</span></div>
+      <div class="seg" role="group" aria-label="View">
+        <button id="viewFit" aria-pressed="true" title="Whole page, scaled to your screen">Fit</button>
+        <button id="viewTrace" aria-pressed="false" title="True size 1:1 for tracing">Trace</button>
+      </div>
+      <div class="spacer"></div>
+      <button id="openBtn" class="btn"><span class="wide">Open image</span><span class="narrow">Open</span></button>
+      <button id="panelBtn" class="btn ghost" aria-label="Show or hide settings" title="Settings">Settings</button>
+    </header>
+
+    <main id="stage">
+      <canvas id="canvas"></canvas>
+
+      <div id="empty">
+        <div class="empty-card">
+          <h1>Fit an image to paper</h1>
+          <p>Pick a paper size, scale your image to it, then trace at true size.</p>
+          <div class="row center">
+            <button id="emptyOpen" class="btn primary">Open image</button>
+            <button id="emptyTest" class="btn">Use test pattern</button>
+          </div>
+          <p class="small">You can also drop or paste an image here. On a phone, Open image can use the camera.</p>
+        </div>
+      </div>
+
+      <div id="badge" aria-live="polite"></div>
+
+      <div id="calBanner" hidden>
+        <span id="calBannerText"></span>
+        <button id="calBannerBtn" class="btn small">Calibrate</button>
+      </div>
+
+      <div id="fab">
+        <button id="showUiBtn" class="btn round" title="Show or hide controls">Controls</button>
+        <button id="centerBtn" class="btn round" title="Center the page">Center</button>
+        <button id="zoomOneBtn" class="btn round" title="Back to true size">1:1</button>
+      </div>
+
+      <div id="toast" role="status"></div>
+    </main>
+
+    <aside id="panel">
+
+      <details open>
+        <summary>Image</summary>
+        <div class="group">
+          <div class="row">
+            <button id="rotateBtn" class="btn">Rotate 90&deg;</button>
+            <button id="resetPosBtn" class="btn">Center image</button>
+          </div>
+          <p class="small" id="imgInfo">No image yet.</p>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Paper</summary>
+        <div class="group">
+          <div class="row">
+            <label class="grow">Size
+              <select id="paper">
+                <option>A3</option><option selected>A4</option><option>A5</option><option>A6</option>
+                <option>B5</option><option>Letter</option><option>Custom</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="landscape"> Landscape</label>
+          </div>
+          <div class="row" id="customRow" hidden>
+            <label class="grow">Width (mm) <input type="number" id="customW" min="20" max="2000" step="1" inputmode="decimal"></label>
+            <label class="grow">Height (mm) <input type="number" id="customH" min="20" max="2000" step="1" inputmode="decimal"></label>
+          </div>
+
+          <div class="label">Margins (mm)</div>
+          <div class="margins">
+            <label>Top <input type="number" id="mt" min="0" max="150" step="1" inputmode="decimal"></label>
+            <label>Right <input type="number" id="mr" min="0" max="150" step="1" inputmode="decimal"></label>
+            <label>Bottom <input type="number" id="mb" min="0" max="150" step="1" inputmode="decimal"></label>
+            <label>Left <input type="number" id="ml" min="0" max="150" step="1" inputmode="decimal"></label>
+          </div>
+          <div class="row wrap">
+            <button id="mBinder" class="btn small">Binder (1.5 cm left)</button>
+            <button id="mEven" class="btn small">Even 10 mm</button>
+            <button id="mNone" class="btn small">None</button>
+          </div>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Scale</summary>
+        <div class="group">
+          <label>Fit mode
+            <select id="mode">
+              <option value="fit">Fit inside margins</option>
+              <option value="fill">Fill (crop to margins)</option>
+              <option value="custom">Exact size</option>
+            </select>
+          </label>
+          <div class="row">
+            <label class="grow">Width (mm) <input type="number" id="widthMm" min="1" step="0.1" inputmode="decimal"></label>
+            <label class="grow">Scale (% of fit) <input type="number" id="scalePct" min="1" step="0.5" inputmode="decimal"></label>
+          </div>
+          <p class="small" id="scaleNote">Typing a size switches to Exact size and keeps it when you change paper.</p>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Tracing aids</summary>
+        <div class="group">
+          <label>Image opacity <output id="opacityVal"></output>
+            <input type="range" id="opacity" min="10" max="100" step="1">
+          </label>
+          <label>Contrast <output id="contrastVal"></output>
+            <input type="range" id="contrast" min="50" max="300" step="5">
+          </label>
+          <label class="check"><input type="checkbox" id="invert"> Invert (light lines on dark)</label>
+          <div class="row">
+            <label class="check grow"><input type="checkbox" id="grid"> Grid</label>
+            <label class="grow">Spacing (mm) <input type="number" id="gridMm" min="2" max="100" step="1" inputmode="decimal"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="showMargins"> Show margins</label>
+          <label class="check"><input type="checkbox" id="clip"> Clip image to margins</label>
+        </div>
+      </details>
+
+      <details open>
+        <summary>True-size calibration</summary>
+        <div class="group">
+          <p class="small" id="calStatus"></p>
+          <button id="calBtn" class="btn">Calibrate with a bank card</button>
+        </div>
+      </details>
+
+      <details>
+        <summary>App</summary>
+        <div class="group">
+          <button id="printBtn" class="btn">Print / save as PDF</button>
+          <button id="fullBtn" class="btn">Full screen</button>
+          <button id="installBtn" class="btn primary" hidden>Install app</button>
+          <button id="resetAllBtn" class="btn danger">Reset all settings</button>
+          <p class="small">Print uses the exact paper size. In the print dialog choose "Save as PDF" and turn off headers and scaling.</p>
+        </div>
+      </details>
+
+    </aside>
+  </div>
+
+  <input type="file" id="file" accept="image/*" hidden>
+
+  <div id="calDialog" class="dialog" hidden>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="calTitle">
+      <h2 id="calTitle">Calibrate true size</h2>
+      <p>Hold a bank card flat on the screen. Drag the slider until the orange bar is exactly as long as the card edge, ends lined up.</p>
+      <div class="row">
+        <label class="grow">Reference
+          <select id="calRef">
+            <option value="short">Bank card, short side (54.0 mm)</option>
+            <option value="long">Bank card, long side (85.6 mm)</option>
+            <option value="custom">Custom length (ruler)</option>
+          </select>
+        </label>
+        <label id="calCustomWrap" hidden>mm <input type="number" id="calCustom" min="10" max="400" step="0.5" inputmode="decimal"></label>
+      </div>
+      <div id="calBarWrap"><div id="calBar"></div></div>
+      <input type="range" id="calSlider" step="0.25">
+      <div class="row center">
+        <button id="calMinus" class="btn round" aria-label="Shorter">&minus;</button>
+        <span id="calReadout"></span>
+        <button id="calPlus" class="btn round" aria-label="Longer">+</button>
+      </div>
+      <p class="small">Phone too narrow? Turn it sideways or use the short side. Do not change browser zoom afterwards.</p>
+      <div class="row end">
+        <button id="calCancel" class="btn">Cancel</button>
+        <button id="calSave" class="btn primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printSheet" aria-hidden="true"><img id="printImg" alt=""></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

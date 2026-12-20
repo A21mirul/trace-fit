@@ -1,0 +1,273 @@
+:root {
+  --ink: #12343b;
+  --ink-2: #1d4a53;
+  --paper: #f6f3ea;
+  --card: #fffdf8;
+  --line: #d9d4c4;
+  --accent: #e2572b;
+  --muted: #5d6b6e;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--ink);
+  color: #1d2b2e;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- layout: side panel on wide screens, bottom sheet on narrow ---------- */
+#app {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top" "stage panel";
+}
+
+#topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));
+  background: var(--ink);
+  color: #fff;
+}
+.brand { font-weight: 700; font-size: 18px; letter-spacing: .2px; white-space: nowrap; }
+.brand span { color: var(--accent); }
+.spacer { flex: 1; min-width: 0; }
+#topbar .btn, #topbar .seg { flex-shrink: 0; white-space: nowrap; }
+.narrow { display: none; }
+@media (max-width: 480px) {
+  #topbar { gap: 8px; }
+  .brand { display: none; }                 /* keep Fit/Trace + buttons on one row */
+  .wide { display: none; }
+  .narrow { display: inline; }
+  .seg button { padding: 8px 14px; }
+  #topbar .btn { padding: 8px 12px; }
+}
+
+#stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+  background: #c9d1cf;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+#panel {
+  grid-area: panel;
+  overflow-y: auto;
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (max-width: 820px) {
+  #app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "stage" "panel";
+  }
+  #panel {
+    max-height: 44vh;
+    max-height: 44dvh;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .brand { font-size: 16px; }
+}
+
+body.panel-closed #panel { display: none; }
+body.focus #topbar, body.focus #panel { display: none; }
+
+/* ---------- controls ---------- */
+.btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: #1d2b2e;
+  font: inherit;
+  font-weight: 600;
+  padding: 9px 14px;
+  min-height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: #a8321a; }
+.btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.btn.small { min-height: 34px; padding: 6px 10px; font-size: 13px; }
+.btn.round { border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+
+.seg { display: inline-flex; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; overflow: hidden; }
+.seg button {
+  appearance: none; border: 0; background: transparent; color: #fff;
+  font: inherit; font-weight: 600; padding: 8px 16px; min-height: 40px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+details { border-bottom: 1px solid var(--line); }
+summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 13px 16px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  justify-content: space-between;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--muted); font-weight: 400; }
+details[open] > summary::after { content: "\2212"; }
+
+.group { padding: 0 16px 16px; display: grid; gap: 12px; }
+.row { display: flex; gap: 10px; align-items: flex-end; }
+.row.wrap { flex-wrap: wrap; }
+.row.center { justify-content: center; align-items: center; }
+.row.end { justify-content: flex-end; }
+.grow { flex: 1; min-width: 0; }
+
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+label.check { display: flex; align-items: center; gap: 8px; color: #1d2b2e; font-size: 15px; font-weight: 500; min-height: 36px; }
+.label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: -6px; }
+
+input[type="number"], select {
+  font: inherit;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: #1d2b2e;
+}
+input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+output { float: right; color: #1d2b2e; font-weight: 600; }
+
+.margins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.small { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+/* ---------- stage overlays ---------- */
+#empty {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  padding: 16px;
+  pointer-events: none;
+}
+.empty-card {
+  pointer-events: auto;
+  background: rgba(255,253,248,.96);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  max-width: 380px;
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.18);
+}
+.empty-card h1 { margin: 0; font-size: 20px; color: var(--ink); }
+.empty-card p { margin: 0; }
+
+#badge {
+  position: absolute; left: 10px; top: 10px;
+  max-width: calc(100% - 20px);
+  background: rgba(18,52,59,.88);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  pointer-events: none;
+  white-space: pre-line;
+}
+#badge:empty { display: none; }
+
+#calBanner {
+  position: absolute; left: 10px; right: 10px; bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #fff3cd; border: 1px solid #e6c96a; color: #5a4600;
+  padding: 8px 10px; border-radius: 10px; font-size: 13px;
+}
+/* In Trace view the buttons stack down the right edge so the scale bar (bottom left)
+   and the calibration notice never sit underneath them. */
+body[data-view="trace"] #calBanner:not([hidden]) { right: 104px; bottom: 44px; }
+
+#fab {
+  position: absolute; right: 10px; bottom: 10px;
+  display: none; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+body[data-view="trace"] #fab { display: flex; }
+
+#toast {
+  position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%);
+  background: rgba(18,52,59,.94); color: #fff;
+  padding: 8px 14px; border-radius: 999px; font-size: 13px;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+  max-width: 90%; text-align: center;
+}
+#toast.show { opacity: 1; }
+
+/* ---------- calibration dialog ---------- */
+.dialog {
+  position: fixed; inset: 0; z-index: 10;
+  background: rgba(10,25,28,.72);
+  display: grid; place-items: center;
+  padding: 12px;
+}
+.dialog-card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 18px;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+}
+.dialog-card h2 { margin: 0; color: var(--ink); font-size: 18px; }
+.dialog-card p { margin: 0; }
+#calBarWrap { padding: 14px 0; }
+#calBar {
+  height: 26px;
+  background: rgba(226,87,43,.28);
+  border-left: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  position: relative;
+  max-width: 100%;
+}
+#calBar::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  border-top: 2px solid var(--accent);
+}
+#calReadout { font-variant-numeric: tabular-nums; min-width: 12ch; text-align: center; font-size: 13px; color: var(--muted); }
+
+/* ---------- print: exact paper size, image only ---------- */
+#printSheet { display: none; }
+@media print {
+  html, body { background: #fff !important; height: auto; }
+  #app, .dialog, #file { display: none !important; }
+  #printSheet { display: block; }
+  #printSheet img { display: block; margin: 0; }
+}
