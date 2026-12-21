@@ -7,11 +7,13 @@ Runs in any browser and installs as an app on Android. No build step, no depende
 
 - **Fit view:** the whole sheet, auto-scaled to your screen. Arrange the image here (drag it, rotate it, change scale).
 - **Trace view:** the sheet at true 1:1 size after a one-time calibration. Drag to pan, pinch to zoom, **1:1** returns to true size. The screen stays awake.
-- **Paper:** A3, A4, A5, A6, B5, Letter, or custom. Portrait or landscape (set automatically from your image).
-- **Margins:** top, right, bottom, left. **Binder (1.5 cm left)** is the default.
-- **Scale:** Fit inside margins, Fill (crop), or Exact size (type a width in mm or a % of fit).
-- **Tracing aids:** image opacity, contrast, invert, a grid with adjustable spacing (every 5th line is bolder), margin guides.
+- **Paper:** A3, A4, A5, A6, B5, Letter, or custom. Portrait or landscape (set automatically from your image). No margins: the image uses the whole sheet, so add any margin in the picture itself.
+- **Scale:** Fit inside the page, Fill (crop), or Exact size (type a width in mm or a % of fit).
+- **Tracing aids:** image opacity, contrast, invert, a grid with adjustable spacing (every 5th line is bolder).
 - **Print / save as PDF** at exact paper size (about 300 dpi).
+- **Fine zoom:** in Trace view, **+** and **&minus;** (left side) change the zoom by 1% per tap, about the centre of the screen. Hold to repeat; it speeds up the longer you hold. Pinch and mouse wheel still work for big jumps, **1:1** returns to true size.
+- **Fine size:** in Scale, **&minus; 0.5%** and **+ 0.5%** resize the image on the paper. Hold to repeat.
+- **Lock (for phones):** tap **Lock** (top right) once to lock. While locked, every other button, the settings and touches on the page are ignored, so a hand or a pen cannot change anything by accident. **Double-tap** the **Locked** button to unlock. Tick *When locked, still allow pan and zoom by touch* (Settings, App) if you want to keep panning and pinching while the buttons stay locked.
 - **Offline** once installed.
 
 ## Run it on your laptop

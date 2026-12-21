@@ -43,6 +43,14 @@
 
       <div id="badge" aria-live="polite"></div>
 
+      <button id="lockBtn" class="btn round" aria-pressed="false" title="Tap to lock the screen. Double-tap to unlock.">Lock</button>
+
+      <div id="zoomTools" aria-label="Fine zoom">
+        <button id="zoomIn" class="btn round step" aria-label="Zoom in">+</button>
+        <div id="zoomReadout">100%</div>
+        <button id="zoomOut" class="btn round step" aria-label="Zoom out">&minus;</button>
+      </div>
+
       <div id="calBanner" hidden>
         <span id="calBannerText"></span>
         <button id="calBannerBtn" class="btn small">Calibrate</button>
@@ -86,19 +94,6 @@
             <label class="grow">Width (mm) <input type="number" id="customW" min="20" max="2000" step="1" inputmode="decimal"></label>
             <label class="grow">Height (mm) <input type="number" id="customH" min="20" max="2000" step="1" inputmode="decimal"></label>
           </div>
-
-          <div class="label">Margins (mm)</div>
-          <div class="margins">
-            <label>Top <input type="number" id="mt" min="0" max="150" step="1" inputmode="decimal"></label>
-            <label>Right <input type="number" id="mr" min="0" max="150" step="1" inputmode="decimal"></label>
-            <label>Bottom <input type="number" id="mb" min="0" max="150" step="1" inputmode="decimal"></label>
-            <label>Left <input type="number" id="ml" min="0" max="150" step="1" inputmode="decimal"></label>
-          </div>
-          <div class="row wrap">
-            <button id="mBinder" class="btn small">Binder (1.5 cm left)</button>
-            <button id="mEven" class="btn small">Even 10 mm</button>
-            <button id="mNone" class="btn small">None</button>
-          </div>
         </div>
       </details>
 
@@ -107,8 +102,8 @@
         <div class="group">
           <label>Fit mode
             <select id="mode">
-              <option value="fit">Fit inside margins</option>
-              <option value="fill">Fill (crop to margins)</option>
+              <option value="fit">Fit inside page</option>
+              <option value="fill">Fill page (crop)</option>
               <option value="custom">Exact size</option>
             </select>
           </label>
@@ -116,7 +111,11 @@
             <label class="grow">Width (mm) <input type="number" id="widthMm" min="1" step="0.1" inputmode="decimal"></label>
             <label class="grow">Scale (% of fit) <input type="number" id="scalePct" min="1" step="0.5" inputmode="decimal"></label>
           </div>
-          <p class="small" id="scaleNote">Typing a size switches to Exact size and keeps it when you change paper.</p>
+          <div class="row">
+            <button id="scaleDown" class="btn step grow">&minus; 0.5%</button>
+            <button id="scaleUp" class="btn step grow">+ 0.5%</button>
+          </div>
+          <p class="small" id="scaleNote">Typing a size switches to Exact size and keeps it when you change paper. Hold &minus; or + to keep adjusting.</p>
         </div>
       </details>
 
@@ -134,8 +133,6 @@
             <label class="check grow"><input type="checkbox" id="grid"> Grid</label>
             <label class="grow">Spacing (mm) <input type="number" id="gridMm" min="2" max="100" step="1" inputmode="decimal"></label>
           </div>
-          <label class="check"><input type="checkbox" id="showMargins"> Show margins</label>
-          <label class="check"><input type="checkbox" id="clip"> Clip image to margins</label>
         </div>
       </details>
 
@@ -152,6 +149,7 @@
         <div class="group">
           <button id="printBtn" class="btn">Print / save as PDF</button>
           <button id="fullBtn" class="btn">Full screen</button>
+          <label class="check"><input type="checkbox" id="lockPan"> When locked, still allow pan and zoom by touch (Trace view)</label>
           <button id="installBtn" class="btn primary" hidden>Install app</button>
           <button id="resetAllBtn" class="btn danger">Reset all settings</button>
           <p class="small">Print uses the exact paper size. In the print dialog choose "Save as PDF" and turn off headers and scaling.</p>

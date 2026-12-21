@@ -120,11 +120,12 @@
 
   const DEFAULTS = {
     paper: 'A4', customW: 210, customH: 297, landscape: false,
-    margins: { t: 10, r: 10, b: 10, l: 15 },          // 15 mm left = binder margin
+    margins: { t: 0, r: 0, b: 0, l: 0 },              // no margins: the image fits the whole page
     mode: 'fit', customS: null, off: { x: 0, y: 0 }, rot: 0,
     opacity: 100, contrast: 100, invert: false,
-    grid: false, gridMm: 20, showMargins: true, clip: true,
+    grid: false, gridMm: 20, clip: true,
     refKey: 'short', refCustom: 50,
+    lockPan: false,
     cal: null
   };
   const STORE_KEY = 'tracefit.v1';
@@ -133,13 +134,14 @@
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { /* ignore */ }
     const s = Object.assign({}, DEFAULTS, saved);
-    s.margins = Object.assign({}, DEFAULTS.margins, saved.margins);
+    s.margins = { t: 0, r: 0, b: 0, l: 0 };          // margins were removed: ignore any saved ones
+    s.clip = true;
     s.off = Object.assign({}, DEFAULTS.off, saved.off);
     return s;
   }
   const state = loadState();
   // Per-session view state (not saved)
-  const ui = { view: 'fit', zoom: 1, pan: { x: 0, y: 0 } };
+  const ui = { view: 'fit', zoom: 1, pan: { x: 0, y: 0 }, locked: false };
 
   let saveTimer = 0;
   function saveSoon() {
@@ -240,7 +242,7 @@
     return viewTransform(ui.view, stageSize(), page, pxPerMm(), ui.zoom, ui.pan);
   };
 
-  // Draws the sheet (white page, image, grid, margin guides) with transform t.
+  // Draws the sheet (white page, image, grid, page edge) with transform t.
   function paintPage(g, t, opts) {
     const print = !!opts.print;
     const { page, c } = layout(state);
@@ -288,17 +290,6 @@
     }
 
     if (!print) {
-      if (state.showMargins) {
-        g.fillStyle = 'rgba(18,52,59,0.06)';           // tint the margin band
-        g.beginPath();
-        g.rect(X(0), Y(0), page.w * t.k, page.h * t.k);
-        g.rect(X(c.x), Y(c.y), c.w * t.k, c.h * t.k);
-        g.fill('evenodd');
-        g.strokeStyle = 'rgba(18,52,59,0.55)';
-        g.setLineDash([6, 4]); g.lineWidth = 1;
-        g.strokeRect(X(c.x), Y(c.y), c.w * t.k, c.h * t.k);
-        g.setLineDash([]);
-      }
       // page edge + corner marks to line the real paper up against
       g.strokeStyle = '#6b7678'; g.lineWidth = 1;
       g.strokeRect(X(0) + 0.5, Y(0) + 0.5, page.w * t.k - 1, page.h * t.k - 1);
@@ -384,6 +375,7 @@
       lines.push(fmt(page.w) + ' \u00d7 ' + fmt(page.h) + ' mm page');
     }
     $('badge').textContent = lines.join('\n');
+    $('zoomReadout').textContent = Math.round(ui.zoom * 100) + '%';
 
     const needCal = ui.view === 'trace' && (!state.cal || calIsStale());
     $('calBanner').hidden = !needCal;
@@ -404,8 +396,6 @@
     $('landscape').disabled = custom;
     $('customRow').hidden = !custom;
     setVal($('customW'), state.customW); setVal($('customH'), state.customH);
-    setVal($('mt'), state.margins.t); setVal($('mr'), state.margins.r);
-    setVal($('mb'), state.margins.b); setVal($('ml'), state.margins.l);
     $('mode').value = state.mode;
 
     const P = placement();
@@ -424,8 +414,7 @@
     $('invert').checked = state.invert;
     $('grid').checked = state.grid;
     setVal($('gridMm'), state.gridMm);
-    $('showMargins').checked = state.showMargins;
-    $('clip').checked = state.clip;
+    $('lockPan').checked = state.lockPan;
 
     $('calStatus').textContent = !state.cal
       ? 'Not calibrated. Trace view sizes are only approximate until you calibrate.'
@@ -488,7 +477,12 @@
     ui.zoom = r.zoom; ui.pan = r.pan;
   }
 
+  // When locked, touches on the page are ignored, unless the user allowed
+  // pan and zoom while locked (Trace view only, never moving the image in Fit view).
+  const touchOK = () => !ui.locked || (state.lockPan && ui.view === 'trace');
+
   canvas.addEventListener('pointerdown', (e) => {
+    if (!touchOK()) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, posOf(e));
     resetGesture();
@@ -520,7 +514,7 @@
   canvas.addEventListener('pointercancel', endPointer);
 
   canvas.addEventListener('wheel', (e) => {
-    if (ui.view !== 'trace') return;
+    if (ui.view !== 'trace' || !touchOK()) return;
     e.preventDefault();
     const p = posOf(e);
     applyZoomAt(p.x, p.y, ui.zoom * Math.exp(-e.deltaY * 0.0015));
@@ -528,7 +522,7 @@
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (!img || ui.view !== 'fit' || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
+    if (!img || ui.locked || ui.view !== 'fit' || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
     const step = e.shiftKey ? 10 : 1;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d) return;
@@ -575,17 +569,70 @@
   $('rotateBtn').onclick = () => { state.rot = (state.rot + 1) % 4; state.off = { x: 0, y: 0 }; afterChange(); };
   $('resetPosBtn').onclick = () => { state.off = { x: 0, y: 0 }; afterChange(); };
 
+  /* ---------- fine adjustment: tap = small step, hold = keep going, faster ---------- */
+  function holdRepeat(el, fn) {
+    let wait = 0, tick = 0, n = 0;
+    const stop = () => { clearTimeout(wait); clearInterval(tick); };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      stop(); n = 0; fn(1);
+      wait = setTimeout(() => {
+        tick = setInterval(() => { n++; fn(n > 20 ? 5 : n > 8 ? 2 : 1); }, 70);
+      }, 400);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('keydown', (e) => {                       // keyboard: Enter or Space
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(1); }
+    });
+  }
+
+  // Zoom in whole percent of true size, about the centre of the screen.
+  function stepZoom(points) {
+    const s = stageSize();
+    applyZoomAt(s.w / 2, s.h / 2, Math.round(ui.zoom * 100 + points) / 100);
+    requestRender();
+  }
+  holdRepeat($('zoomIn'), (m) => stepZoom(m));
+  holdRepeat($('zoomOut'), (m) => stepZoom(-m));
+
+  // Image size in 0.5 % steps of the fitted size.
+  function stepScale(delta) {
+    const P = placement(); if (!P) return;
+    const pct = Math.max(1, P.s / P.fitS * 100 + delta);
+    state.mode = 'custom'; state.customS = P.fitS * pct / 100;
+    afterChange();
+  }
+  holdRepeat($('scaleUp'), (m) => stepScale(0.5 * m));
+  holdRepeat($('scaleDown'), (m) => stepScale(-0.5 * m));
+
+  /* ---------- lock: one tap locks, double tap unlocks ---------- */
+  let lastLockTap = 0;
+  function setLocked(v) {
+    ui.locked = v;
+    document.body.classList.toggle('locked', v);
+    const b = $('lockBtn');
+    b.setAttribute('aria-pressed', String(v));
+    b.textContent = v ? 'Locked' : 'Lock';
+    if (v) { pointers.clear(); gesture = null; }
+    if (navigator.vibrate) navigator.vibrate(v ? 30 : [20, 40, 20]);
+  }
+  $('lockBtn').addEventListener('click', () => {
+    if (!ui.locked) {
+      setLocked(true); lastLockTap = 0;
+      toast('Locked. Double-tap the Locked button to unlock.');
+      return;
+    }
+    const now = performance.now();
+    if (now - lastLockTap < 450) { setLocked(false); lastLockTap = 0; toast('Unlocked'); }
+    else { lastLockTap = now; toast('Still locked. Double-tap to unlock.'); }
+  });
+  $('lockPan').onchange = (e) => { state.lockPan = e.target.checked; afterChange(); };
+
   $('paper').onchange = (e) => { state.paper = e.target.value; afterChange(); };
   $('landscape').onchange = (e) => { state.landscape = e.target.checked; afterChange(); };
   onNum('customW', (v) => { state.customW = clamp(v, 20, 2000); });
   onNum('customH', (v) => { state.customH = clamp(v, 20, 2000); });
-  onNum('mt', (v) => { state.margins.t = clamp(v, 0, 150); });
-  onNum('mr', (v) => { state.margins.r = clamp(v, 0, 150); });
-  onNum('mb', (v) => { state.margins.b = clamp(v, 0, 150); });
-  onNum('ml', (v) => { state.margins.l = clamp(v, 0, 150); });
-  $('mBinder').onclick = () => { state.margins = { t: 10, r: 10, b: 10, l: 15 }; afterChange(); };
-  $('mEven').onclick = () => { state.margins = { t: 10, r: 10, b: 10, l: 10 }; afterChange(); };
-  $('mNone').onclick = () => { state.margins = { t: 0, r: 0, b: 0, l: 0 }; afterChange(); };
 
   $('mode').onchange = (e) => {
     const P = placement();
@@ -609,8 +656,6 @@
   $('invert').onchange = (e) => { state.invert = e.target.checked; saveSoon(); rebuildView(); afterChange(); };
   $('grid').onchange = (e) => { state.grid = e.target.checked; afterChange(); };
   onNum('gridMm', (v) => { state.gridMm = clamp(v, 2, 100); });
-  $('showMargins').onchange = (e) => { state.showMargins = e.target.checked; afterChange(); };
-  $('clip').onchange = (e) => { state.clip = e.target.checked; afterChange(); };
 
   /* ---------- calibration ---------- */
   const calUI = { px: 0 };

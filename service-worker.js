@@ -2,7 +2,7 @@
  * After you publish a new version, open the app twice to pick it up
  * (first open loads the old copy and fetches the new one, second open uses it).
  * To force an update for everyone, bump CACHE below. */
-const CACHE = 'trace-fit-v1';
+const CACHE = 'trace-fit-v3';
 const ASSETS = [
   './',
   'index.html',
